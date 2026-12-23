@@ -10,6 +10,7 @@ For each of the four supported builds (1.5.97.0, 1.6.1170.0, 1.6.1179.0 GOG,
   - the site row's bytes match and end on the E8 of the hooked call
   - that call reaches the callee row's RVA
   - every build has the same six rows, 24 in all
+  - the header has no #if, #ifdef or #ifndef, so what is parsed is what is built
 
 The rows are parsed out of the header, so no address is repeated here.
 Exits 0 only if all of it holds. Needs the local executables, so it is a
@@ -27,7 +28,10 @@ import addrlib, img
 LIB = '/mnt/gaming/modlists/LoreRim/mods/Address Library for SKSE Plugins/SKSE/Plugins/'
 BIN = P + '/marth-follower-overhaul/binaries/'
 FORK = P + '/_commonlib/mit-3.7-fork'
-FORK_TABLE = 'origin/main:data/mit-idtable-v1-1-7-104-0.bin'
+# The fork commit the DLL is built from: the REF in the commonlibsse-ng port at the registry
+# baseline in native/vcpkg-configuration.json. Update it whenever that baseline changes.
+FORK_COMMIT = '90bc1c4d61c177033c95943eaa1e2fe24d6c4c1f'
+FORK_TABLE = FORK_COMMIT + ':data/mit-idtable-v1-1-7-104-0.bin'
 
 # Table name in the header -> (executable, Address Library file or None for the fork's table).
 BUILDS = {
@@ -41,7 +45,12 @@ LABELS = [h + s for h in HOOKS for s in ('.site', '.callee')]
 
 
 def parse_header(path):
-    text = re.sub(r'//[^\n]*', '', Path(path).read_text(encoding='utf-8'))
+    # As the compiler does: join continued lines, then drop comments (but not inside strings).
+    text = Path(path).read_text(encoding='utf-8').replace('\\\n', '')
+    text = re.sub(r'("(?:\\.|[^"\\\n])*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or ' ', text, flags=re.S)
+    conditional = re.search(r'^\s*#\s*(?:if|ifdef|ifndef)\b.*', text, re.M)
+    if conditional:
+        raise SystemExit(f'FAIL: the header must not have conditional code: {conditional.group().strip()!r}')
     num = r'(0[xX][0-9A-Fa-f]+|\d+)'
     row_re = re.compile(r'\{\s*' + r'\s*,\s*'.join([num] * 4) + r'\s*,\s*\{([^{}]*)\}\s*,\s*"([^"]*)"\s*\}')
     arrays = {}

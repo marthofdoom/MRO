@@ -95,9 +95,9 @@ inline void LogRuntime() {
         return;
     }
     if (const auto revision = REL::IDDatabase::get().MitTableRevision(); revision != 0) {
-        spdlog::info("[runtime] {} supported by this build; ids from the built-in table, revision {}", version, revision);
+        spdlog::info("[runtime] {} has a verified table; ids from the built-in table, revision {}", version, revision);
     } else {
-        spdlog::info("[runtime] {} supported by this build; ids from the Address Library", version);
+        spdlog::info("[runtime] {} has a verified table; ids from the Address Library", version);
     }
     for (const auto& f : r.Failures()) {
         spdlog::error("[selfcheck] REFUSED {}: {}", f.row->label, f.reason);

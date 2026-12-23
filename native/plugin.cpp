@@ -1,5 +1,5 @@
 // MRO native plugin.
-// M2 (INI-gated, default OFF): physical DR curve past the engine armor
+// M2 (INI-gated, default ON): physical DR curve past the engine armor
 // cap for the player and teammates, computed per hit — replaces the
 // Papyrus perk ladder (which stands down via the MRO_G_NativeDR global).
 //
@@ -99,6 +99,27 @@ void SetupLog() {
     spdlog::set_default_logger(std::move(logger));
     spdlog::set_level(spdlog::level::info);
     spdlog::flush_on(spdlog::level::info);
+}
+
+// Names the owner of a call target that is not the game's own, for the log.
+// Another plugin's hook usually sends the call to a small stub it allocated,
+// which belongs to no module, so only the address can be given for those.
+std::string DescribeOwner(std::uintptr_t a_address) {
+    REX::W32::MEMORY_BASIC_INFORMATION info{};
+    if (REX::W32::VirtualQuery(reinterpret_cast<const void*>(a_address), &info, sizeof(info)) != 0 &&
+        info.state == REX::W32::MEM_COMMIT && info.allocationBase) {
+        // A module's handle is the base of its mapping. This call fails for any other
+        // address, but it must not see null: null means the game's own executable.
+        std::wstring path(32768, L'\0');  // longest path Windows allows
+        const auto length = REX::W32::GetModuleFileNameW(static_cast<REX::W32::HMODULE>(info.allocationBase),
+                                                         path.data(), static_cast<std::uint32_t>(path.size()));
+        if (length != 0) {
+            path.resize(length);
+            const auto name = SKSE::stl::utf16_to_utf8(std::wstring_view(path).substr(path.find_last_of(L"\\/") + 1));
+            return "in " + name.value_or("a module with an unreadable name");
+        }
+    }
+    return "a trampoline stub with no module";
 }
 
 // Parse "key = value" honoring an explicit 0 or 1 (so a user's =0 can turn a
@@ -581,7 +602,8 @@ bool Install() {
         return false;
     }
     if (h->current != h->original) {
-        spdlog::warn("skill-capture: no E8 call to ImprovePlayerSkillPoints found in AddSkillExperience — standing down (menu-session credit remains)");
+        spdlog::warn("skill-capture: another plugin redirected the ImprovePlayerSkillPoints call in AddSkillExperience, target 0x{:X} ({}) — standing down (menu-session credit remains)",
+                     h->current, DescribeOwner(h->current));
         return false;
     }
     auto& trampoline = SKSE::GetTrampoline();
@@ -776,11 +798,12 @@ void PublishPlayerStatus() {
     // becomes the effective DR percent, and the absorb effect's magnitude
     // becomes the strongest element's current absorb percent. The magic
     // menu's effects page reads live magnitudes, so these rows now reflect
-    // the native truth instead of static record values.
+    // the native truth instead of static record values. With the absorb hook
+    // off the absorb row shows 0.
     float absorbPct = 0.0f;
     if (auto* dh2 = RE::TESDataHandler::GetSingleton()) {
         auto* absorbEna = dh2->LookupForm<RE::TESGlobal>(kFidAbsorbEna, "MRO.esp");
-        if (!absorbEna || absorbEna->value != 0.0f) {
+        if (g_absorbHookLive && (!absorbEna || absorbEna->value != 0.0f)) {
             float fullAt = g_absorbMax ? g_absorbMax->value : 200.0f;
             if (fullAt <= 101.0f) {
                 fullAt = 200.0f;
@@ -963,7 +986,8 @@ bool Install() {
         return false;
     }
     if (h->current != h->original) {
-        spdlog::warn("DR hook: site already redirected by another plugin, target 0x{:X}, chaining", h->current);
+        spdlog::warn("DR hook: site already redirected by another plugin, target 0x{:X} ({}), chaining",
+                     h->current, DescribeOwner(h->current));
     }
     auto& trampoline = SKSE::GetTrampoline();
     WeaponHitThunk::func = trampoline.write_call<5>(h->site, WeaponHitThunk::thunk);
@@ -976,14 +1000,14 @@ bool Install() {
 // ── M3: elemental absorb from the REAL per-hit magnitude ─────────────
 // The Papyrus OnHit version could only read a spell's authored base
 // magnitude (too small to see). This hooks the magic-effect apply site
-// (po3's magicApply site, AL ID 34526 + 0x20B) so it sees the caster's
+// (po3's magicApply site, per game build in VerifiedSites.h) so it sees the caster's
 // skill/perk/dual-cast-scaled pre-resistance magnitude — the damage the
 // hit would deal at 0% resist. Heal = magnitude * (resist-100)/(fullAt-
 // 100), capped at 100%; spillover past full health goes half to stamina,
 // half to magicka. Player and teammates only. Only genuine value-modifier
 // damage qualifies (IsDamagingArchetype), so fire/frost-flagged hazards
 // and script effects don't grant absorb. Self-verifies the E8 call opcode
-// at install; INI-gated (bAbsorbHook), default OFF.
+// at install; INI-gated (bAbsorbHook), default ON.
 namespace Absorb {
 
 bool IsAbsorbableResist(RE::ActorValue av) {
@@ -1107,7 +1131,8 @@ bool Install() {
     spdlog::info("Absorb site @ RVA 0x{:X}: {:02X} {:02X} {:02X} {:02X} {:02X}",
                  siteRva, site[0], site[1], site[2], site[3], site[4]);
     if (h->current != h->original) {
-        spdlog::warn("Absorb hook: site already redirected by another plugin, target 0x{:X}, chaining", h->current);
+        spdlog::warn("Absorb hook: site already redirected by another plugin, target 0x{:X} ({}), chaining",
+                     h->current, DescribeOwner(h->current));
     }
     auto& trampoline = SKSE::GetTrampoline();
     ApplyThunk::func = trampoline.write_call<5>(h->site, ApplyThunk::thunk);

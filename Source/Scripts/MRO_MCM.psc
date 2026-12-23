@@ -551,7 +551,11 @@ Function RenderFeatures()
     AddTextOption("Physical DR",  ((dr as Int) as String) + "%")
     String absorbState = "Off"
     If FEnabled(MRO_F_Absorb) && q.MRO_AbsorbAbility && player.HasSpell(q.MRO_AbsorbAbility)
-        absorbState = "Active"
+        If NativeAbsorbActive()
+            absorbState = "Active"
+        Else
+            absorbState = "Native off (see MRO.log)"
+        EndIf
     EndIf
     AddTextOption("Absorb Ability", absorbState)
     AddTextOption("Fire",   ResistStatus(player, "FireResist"))
@@ -572,11 +576,19 @@ Float Function SliderVal(GlobalVariable gv, Float def)
     Return def
 EndFunction
 
-; "62%" below absorb range, "150% (absorbs 50%)" above it
+; Set by the DLL on every load: 1 while its absorb hook is installed.
+; Looked up by FormID (not a property) so existing saves work.
+Bool Function NativeAbsorbActive()
+    GlobalVariable g = Game.GetFormFromFile(0x81B, "MRO.esp") as GlobalVariable
+    Return g && g.GetValueInt() == 1
+EndFunction
+
+; "62%" below absorb range, "150% (absorbs 50%)" above it. The absorb part
+; shows only while the native absorb hook is on.
 String Function ResistStatus(Actor player, String av)
     Int r = player.GetActorValue(av) as Int
     String s = (r as String) + "%"
-    If r > 100
+    If r > 100 && NativeAbsorbActive()
         Float fullAt = SliderVal(MRO_T_AbsorbMax, 200.0)
         If fullAt <= 100.0
             fullAt = 200.0
