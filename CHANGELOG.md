@@ -24,14 +24,17 @@ deleted or overwritten.
 - **Other 1.6.x versions (1.6.640, for example) are no longer attempted.**
   v1.0.1 only logged a warning there and tried its 1.6.1170 addresses. Now
   the native features stay off, and that includes weapon and armor mastery
-  XP. If you play on one of those versions, stay on v1.0.1.
+  XP; absorb falls back to its weaker script version. If you play on one of
+  those versions, stay on v1.0.1.
 - **MRO.log has moved** to `Documents/My Games/Skyrim Special Edition/SKSE/`
   (`Skyrim Special Edition GOG` on GOG). On 1.6.1170, earlier versions wrote
   it to `My Games/Skyrim.INI/SKSE/`; that old copy can be deleted.
 
 ### Fixed
-- The MCM and the Active Effects page no longer show an absorb percentage
-  when the absorb hook is off.
+- Turning "Elemental Absorb" off in the MCM now really turns it off. The
+  native hook kept healing regardless of the toggle.
+- The MCM and the Active Effects page no longer show the native absorb
+  percentage when the absorb hook is off.
 
 ### Requirements
 - Address Library is needed on every version, 1.7.104 included: SKSE checks

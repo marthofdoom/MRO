@@ -80,6 +80,7 @@ RE::TESGlobal* g_pendArmor = nullptr;
 RE::TESGlobal* g_effAR = nullptr;
 RE::TESGlobal* g_effDR = nullptr;
 RE::TESGlobal* g_armorCapEna = nullptr;
+RE::TESGlobal* g_absorbEna = nullptr;
 
 RE::TESGlobal* g_masteryEna = nullptr;
 RE::TESGlobal* g_masteryGnt = nullptr;
@@ -160,9 +161,12 @@ void WriteDefaultIni(const std::filesystem::path& path) {
         return;
     }
     out << "; marth Resurgence Overhaul - native hook settings.\n"
-        << "; Both default ON. Setting a value to 0 DISABLES that system\n"
-        << "; entirely (there is no Papyrus fallback). Each hook self-verifies\n"
-        << "; the game binary and stands down safely on a mismatch (see MRO.log).\n"
+        << "; Both default ON. Setting a value to 0 turns that hook off. Without\n"
+        << "; the DR hook there is no DR past the cap and no weapon or armor\n"
+        << "; mastery XP. Without the absorb hook a weaker script version of\n"
+        << "; absorb runs instead (the MCM toggle turns absorb off completely).\n"
+        << "; Each hook self-verifies the game binary and stands down safely on a\n"
+        << "; mismatch (see MRO.log).\n"
         << "[Hooks]\n"
         << "bPhysicalDRHook=1\n"
         << "bAbsorbHook=1\n";
@@ -802,8 +806,7 @@ void PublishPlayerStatus() {
     // off the absorb row shows 0.
     float absorbPct = 0.0f;
     if (auto* dh2 = RE::TESDataHandler::GetSingleton()) {
-        auto* absorbEna = dh2->LookupForm<RE::TESGlobal>(kFidAbsorbEna, "MRO.esp");
-        if (g_absorbHookLive && (!absorbEna || absorbEna->value != 0.0f)) {
+        if (g_absorbHookLive && (!g_absorbEna || g_absorbEna->value != 0.0f)) {
             float fullAt = g_absorbMax ? g_absorbMax->value : 200.0f;
             if (fullAt <= 101.0f) {
                 fullAt = 200.0f;
@@ -1041,6 +1044,10 @@ void Handle(RE::MagicTarget* a_this, RE::MagicTarget::AddTargetData* a_data) {
     if (!g_absorbHookLive || !a_this || !a_data) {
         return;
     }
+    // Honor the MCM "Elemental Absorb" toggle (null global = default ON).
+    if (g_absorbEna && g_absorbEna->value == 0.0f) {
+        return;
+    }
     auto* refr = a_this->GetTargetStatsObject();  // returns TESObjectREFR*
     if (!refr || !a_this->MagicTargetIsActor()) {
         return;
@@ -1146,7 +1153,8 @@ bool Install() {
 // 1 when the native hook is live, 0 when it is not. Always writing — never
 // just skipping — matters because GlobalVariable values persist in the save:
 // a stale 1 would otherwise misreport a hook that stood down this session
-// (MCM Live Status reads these; there is no Papyrus fallback since v0.10.0).
+// (MCM Live Status reads these, and MRO_AbsorbMGEF's OnHit absorb runs only
+// while NativeAbsorb is 0; DR and mastery XP have no Papyrus fallback).
 void AssertHandshake(RE::TESGlobal* g, bool live, const char* label, const char* phase) {
     if (!g) {
         return;
@@ -1175,6 +1183,7 @@ void OnMessage(SKSE::MessagingInterface::Message* message) {
             g_effAR = dh->LookupForm<RE::TESGlobal>(kFidEffAR, "MRO.esp");
             g_effDR = dh->LookupForm<RE::TESGlobal>(kFidEffDR, "MRO.esp");
             g_armorCapEna = dh->LookupForm<RE::TESGlobal>(kFidArmorCapEna, "MRO.esp");
+            g_absorbEna = dh->LookupForm<RE::TESGlobal>(kFidAbsorbEna, "MRO.esp");
             SkillCapture::g_capturedSkills = dh->LookupForm<RE::TESGlobal>(kFidCapturedSkills, "MRO.esp");
 
             g_masteryEna = dh->LookupForm<RE::TESGlobal>(kFidMasteryEna, "MRO.esp");

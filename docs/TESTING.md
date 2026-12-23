@@ -22,7 +22,7 @@ data-loaded: MRO_G_NativeAbsorb=1
 ```
 Console banner reads "absorb hook: ACTIVE". If the game
 version or the site does not match native/VerifiedSites.h, the hook logs
-REFUSED and absorb is off (no Papyrus fallback since v0.10.0). After any
+REFUSED and the weaker OnHit absorb in MRO_AbsorbMGEF runs instead. After any
 change to the addresses, or for a new game version, run
 `tools/verify_sites.py`.
 ```

@@ -19,6 +19,7 @@ developer check, not a CI one.
 Usage: tools/verify_sites.py [path/to/VerifiedSites.h]
 """
 import glob, re, struct, subprocess, sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 P = '/mnt/gaming/modlists/Projects'
@@ -180,11 +181,14 @@ def main():
 
     passed = 0
     ae_ids = {r['label']: r['id'] for r in arrays.get('1_6_1170', [])}
-    for name in BUILDS:
-        rows = arrays.get(name, [])
+    rows_of = {name: arrays.get(name, []) for name in BUILDS}
+    with ProcessPoolExecutor(len(BUILDS)) as pool:  # one process per game build
+        jobs = {name: pool.submit(check_build, name, rows, ae_ids) for name, rows in rows_of.items()}
+        checked = {name: job.result() for name, job in jobs.items()}
+    for name, rows in rows_of.items():
         if sorted(r['label'] for r in rows) != sorted(LABELS):
             errors.append(f'{name}: labels are {[r["label"] for r in rows]}, expected {LABELS}')
-        results, source = check_build(name, rows, ae_ids)
+        results, source = checked[name]
         print(f"== {name.replace('_', '.')}.0 ({source})")
         for row, bad in results:
             passed += not bad
