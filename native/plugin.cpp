@@ -3,10 +3,10 @@
 // cap for the player and teammates, computed per hit — replaces the
 // Papyrus perk ladder (which stands down via the MRO_G_NativeDR global).
 //
-// Hook style rules (docs/NATIVE_REWRITE_PLAN.md): no instruction caves.
-// The weapon-hit call-site thunk below (Valhalla Combat's site,
-// AL ID 38627 + 0x4A8) SELF-VERIFIES at install: the site must hold an
-// E8 rel32 call opcode or the hook is skipped with a log line.
+// Hook style rules (docs/NATIVE_REWRITE_PLAN.md): no instruction caves, only
+// call-site thunks. Every hook address comes from VerifiedSites.h, which holds
+// a verified table per exact game build. A build without a table, or a site
+// that fails its startup check, gets no hook and a log line saying so.
 
 #include <spdlog/sinks/basic_file_sink.h>
 
@@ -14,7 +14,11 @@
 #include <filesystem>
 #include <unordered_set>
 
+#include "VerifiedSites.h"
+
 namespace {
+
+constexpr const char* kPluginVersion = "1.1.0";
 
 // MRO.esp bridge globals (ESL-local FormIDs)
 constexpr std::uint32_t kFidLAFrac = 0x818;
@@ -567,30 +571,24 @@ struct IpspThunk {
     static inline REL::Relocation<decltype(thunk)> func;
 };
 
-// Self-verifying install, same discipline as the DR hook: scan the body of
-// AddSkillExperience (RELOCATION_ID verified: AE 40488 -> 0x736e20 on
-// 1.6.1170) for the E8 rel32 call whose target IS ImprovePlayerSkillPoints
-// (AE 41561 -> 0x77ae60, the function the Uncapper lineage entry-hooks).
-// No fixed offsets: if the call is not found, stand down with a log line.
-// (SE-side ids are best-effort; the mod targets AE 1.6.1170.)
+// Hooks the one call to ImprovePlayerSkillPoints inside AddSkillExperience. The
+// Uncapper lineage hooks that callee's entry, which leaves this call alone. If
+// another plugin already redirected the call itself, stand down: the Papyrus
+// menu-session credit covers these skills.
 bool Install() {
-    const auto ase = REL::Relocation<std::uintptr_t>(RELOCATION_ID(39413, 40488)).address();
-    const auto ipsp = REL::Relocation<std::uintptr_t>(RELOCATION_ID(40554, 41561)).address();
-    for (std::uintptr_t off = 0; off < 0x180; ++off) {
-        const auto p = ase + off;
-        if (*reinterpret_cast<std::uint8_t*>(p) != 0xE8) {
-            continue;
-        }
-        const auto rel = *reinterpret_cast<std::int32_t*>(p + 1);
-        if (p + 5 + rel == ipsp) {
-            auto& trampoline = SKSE::GetTrampoline();
-            IpspThunk::func = trampoline.write_call<5>(p, IpspThunk::thunk);
-            spdlog::info("skill-capture hook installed (E8 at AddSkillExperience+0x{:X} -> ImprovePlayerSkillPoints)", off);
-            return true;
-        }
+    const auto h = Sites::Resolve("SkillXP");
+    if (!h) {
+        return false;
     }
-    spdlog::warn("skill-capture: no E8 call to ImprovePlayerSkillPoints found in AddSkillExperience — standing down (menu-session credit remains)");
-    return false;
+    if (h->current != h->original) {
+        spdlog::warn("skill-capture: no E8 call to ImprovePlayerSkillPoints found in AddSkillExperience — standing down (menu-session credit remains)");
+        return false;
+    }
+    auto& trampoline = SKSE::GetTrampoline();
+    IpspThunk::func = trampoline.write_call<5>(h->site, IpspThunk::thunk);
+    spdlog::info("skill-capture hook installed (site verified: E8 at RVA 0x{:X} -> ImprovePlayerSkillPoints)",
+                 h->site - REL::Module::get().base());
+    return true;
 }
 
 }  // namespace SkillCapture
@@ -960,18 +958,16 @@ struct WeaponHitThunk {
 };
 
 bool Install() {
-    const REL::Relocation<std::uintptr_t> target{ REL::ID(38627), 0x4A8 };
-    const auto opcode = *reinterpret_cast<std::uint8_t*>(target.address());
-    if (opcode != 0xE8) {
-        spdlog::error(
-            "DR hook site check FAILED: expected E8 call at ID 38627 + 0x4A8, found {:02X}. "
-            "Hook NOT installed — game code layout differs from the verified runtime.",
-            opcode);
+    const auto h = Sites::Resolve("WeaponHit");
+    if (!h) {
         return false;
     }
+    if (h->current != h->original) {
+        spdlog::warn("DR hook: site already redirected by another plugin, target 0x{:X}, chaining", h->current);
+    }
     auto& trampoline = SKSE::GetTrampoline();
-    WeaponHitThunk::func = trampoline.write_call<5>(target.address(), WeaponHitThunk::thunk);
-    spdlog::info("DR hook installed (site verified: E8 at ID 38627 + 0x4A8)");
+    WeaponHitThunk::func = trampoline.write_call<5>(h->site, WeaponHitThunk::thunk);
+    spdlog::info("DR hook installed (site verified: E8 at RVA 0x{:X})", h->site - REL::Module::get().base());
     return true;
 }
 
@@ -1102,23 +1098,20 @@ struct ApplyThunk {
 };
 
 bool Install() {
-    const REL::Relocation<std::uintptr_t> target{ REL::ID(34526), 0x20B };
-    const auto* site = reinterpret_cast<std::uint8_t*>(target.address());
-    // Steam-DRM encrypts the on-disk exe, so this offset (po3's magicApply
-    // site) can only be confirmed against decrypted runtime memory. Log the
-    // real bytes so MRO.log is ground truth on first launch.
-    spdlog::info("Absorb site @ ID 34526 + 0x20B: {:02X} {:02X} {:02X} {:02X} {:02X}",
-                 site[0], site[1], site[2], site[3], site[4]);
-    if (site[0] != 0xE8) {
-        spdlog::error(
-            "Absorb hook site check FAILED: expected E8 call, found {:02X}. Hook NOT installed "
-            "(offset stale for this runtime — absorb falls back to the Papyrus OnHit version).",
-            site[0]);
+    const auto h = Sites::Resolve("MagicApply");
+    if (!h) {
         return false;
     }
+    const auto siteRva = h->site - REL::Module::get().base();
+    const auto* site = reinterpret_cast<const std::uint8_t*>(h->site);
+    spdlog::info("Absorb site @ RVA 0x{:X}: {:02X} {:02X} {:02X} {:02X} {:02X}",
+                 siteRva, site[0], site[1], site[2], site[3], site[4]);
+    if (h->current != h->original) {
+        spdlog::warn("Absorb hook: site already redirected by another plugin, target 0x{:X}, chaining", h->current);
+    }
     auto& trampoline = SKSE::GetTrampoline();
-    ApplyThunk::func = trampoline.write_call<5>(target.address(), ApplyThunk::thunk);
-    spdlog::info("Absorb hook installed (site verified: E8 at ID 34526 + 0x20B)");
+    ApplyThunk::func = trampoline.write_call<5>(h->site, ApplyThunk::thunk);
+    spdlog::info("Absorb hook installed (site verified: E8 at RVA 0x{:X})", siteRva);
     return true;
 }
 
@@ -1195,7 +1188,8 @@ void OnMessage(SKSE::MessagingInterface::Message* message) {
         AssertHandshake(g_nativeArmorXP, g_drHookLive, "MRO_G_NativeArmorXP", "data-loaded");
 
         if (auto* console = RE::ConsoleLog::GetSingleton()) {
-            console->Print("MRO native v0.10.0 loaded (DR hook: %s, absorb hook: %s)",
+            console->Print("MRO native v%s loaded (DR hook: %s, absorb hook: %s)",
+                           kPluginVersion,
                            g_drHookLive ? "ACTIVE" : "off",
                            g_absorbHookLive ? "ACTIVE" : "off");
         }
@@ -1237,13 +1231,12 @@ void OnMessage(SKSE::MessagingInterface::Message* message) {
 
 SKSEPluginLoad(const SKSE::LoadInterface* skse) {
     SKSE::Init(skse);
+    REL::IDDatabase::RequireMitTableRevision(5);  // the 1.7.104 id table this was written against
     SetupLog();
 
     const auto gameVersion = REL::Module::get().version();
-    spdlog::info("MRO native v0.10.0 loading; runtime {}", gameVersion.string());
-    if (gameVersion != REL::Version(1, 6, 1170, 0)) {
-        spdlog::warn("Untested runtime {} (built against 1.6.1170)", gameVersion.string());
-    }
+    spdlog::info("MRO native v{} loading; runtime {}", kPluginVersion, gameVersion.string());
+    Sites::LogRuntime();
 
     ReadIni();
     SKSE::AllocTrampoline(192);  // DR + absorb + skill-capture call thunks
