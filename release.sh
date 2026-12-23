@@ -32,6 +32,12 @@ if ! grep -q "^## v${VER}" CHANGELOG.md; then
     exit 1
 fi
 
+# The packaged DLL comes from CI and is committed by hand; refuse a stale one.
+if ! grep -qaF "$VER" MRO-nofomod/SKSE/Plugins/MRO.dll; then
+    echo "ERROR: MRO-nofomod/SKSE/Plugins/MRO.dll is not a v${VER} build. Commit the CI DLL first." >&2
+    exit 1
+fi
+
 # Stamp version into the MCM and recompile all scripts
 sed -i "s/MRO_VERSION = \"[^\"]*\"/MRO_VERSION = \"${VER}\"/" Source/Scripts/MRO_MCM.psc
 sed -i "s/Marth Resurgence Overhaul v[0-9.]*/Marth Resurgence Overhaul v${VER}/" MRO_GenerateESP.py

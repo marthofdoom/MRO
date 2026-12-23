@@ -140,7 +140,8 @@ the mod itself and required.
 
 `MRO.dll` supports Skyrim SE 1.5.97, 1.6.1170, 1.6.1179 (GOG) and 1.7.104.
 On any other version its hooks stay off
-(no physical DR past the cap, no weapon or armor mastery XP, weaker absorb) or the
+(no weapon or armor mastery XP; DR past the cap and absorb fall back to
+simpler script versions) or the
 game stops at startup with a message. The required mods must each be a
 build that works on your game version.
 

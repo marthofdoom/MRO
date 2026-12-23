@@ -584,11 +584,11 @@ Bool Function NativeAbsorbActive()
 EndFunction
 
 ; "62%" below absorb range, "150% (absorbs 50%)" above it. The absorb part
-; shows only while the native absorb hook is on.
+; shows only while the feature and its native hook are on.
 String Function ResistStatus(Actor player, String av)
     Int r = player.GetActorValue(av) as Int
     String s = (r as String) + "%"
-    If r > 100 && NativeAbsorbActive()
+    If r > 100 && FEnabled(MRO_F_Absorb) && NativeAbsorbActive()
         Float fullAt = SliderVal(MRO_T_AbsorbMax, 200.0)
         If fullAt <= 100.0
             fullAt = 200.0

@@ -162,9 +162,10 @@ void WriteDefaultIni(const std::filesystem::path& path) {
     }
     out << "; marth Resurgence Overhaul - native hook settings.\n"
         << "; Both default ON. Setting a value to 0 turns that hook off. Without\n"
-        << "; the DR hook there is no DR past the cap and no weapon or armor\n"
-        << "; mastery XP. Without the absorb hook a weaker script version of\n"
-        << "; absorb runs instead (the MCM toggle turns absorb off completely).\n"
+        << "; the DR hook there is no weapon or armor mastery XP, and DR past the\n"
+        << "; cap falls back to a coarser script version that updates on load.\n"
+        << "; Without the absorb hook a weaker script version of absorb runs.\n"
+        << "; To turn a feature off completely, use its MCM toggle.\n"
         << "; Each hook self-verifies the game binary and stands down safely on a\n"
         << "; mismatch (see MRO.log).\n"
         << "[Hooks]\n"
@@ -1153,8 +1154,8 @@ bool Install() {
 // 1 when the native hook is live, 0 when it is not. Always writing — never
 // just skipping — matters because GlobalVariable values persist in the save:
 // a stale 1 would otherwise misreport a hook that stood down this session
-// (MCM Live Status reads these, and MRO_AbsorbMGEF's OnHit absorb runs only
-// while NativeAbsorb is 0; DR and mastery XP have no Papyrus fallback).
+// (MCM Live Status reads these. While they are 0, Papyrus runs MRO_AbsorbMGEF's
+// OnHit absorb and the MRO_DR76..99 perk ladder; mastery XP has no fallback).
 void AssertHandshake(RE::TESGlobal* g, bool live, const char* label, const char* phase) {
     if (!g) {
         return;

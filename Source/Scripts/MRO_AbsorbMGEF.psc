@@ -30,6 +30,13 @@ Event OnHit(ObjectReference akAggressor, Form akSource, Projectile akProjectile,
         Return
     EndIf
 
+    ; MCM "Elemental Absorb" off (MRO_F_Absorb)? Followers can still hold this
+    ; ability until the next load. Looked up by FormID so existing saves work.
+    GlobalVariable enabled = Game.GetFormFromFile(0x806, "MRO.esp") as GlobalVariable
+    If enabled && enabled.GetValueInt() == 0
+        Return
+    EndIf
+
     Actor hitTarget = GetTargetActor()
     If !hitTarget || hitTarget.IsDead()
         Return

@@ -23,8 +23,8 @@ deleted or overwritten.
   stays off and `MRO.log` says why.
 - **Other 1.6.x versions (1.6.640, for example) are no longer attempted.**
   v1.0.1 only logged a warning there and tried its 1.6.1170 addresses. Now
-  the native features stay off, and that includes weapon and armor mastery
-  XP; absorb falls back to its weaker script version. If you play on one of
+  the native hooks stay off: no weapon or armor mastery XP, and DR past the
+  cap and absorb fall back to simpler script versions. If you play on one of
   those versions, stay on v1.0.1.
 - **MRO.log has moved** to `Documents/My Games/Skyrim Special Edition/SKSE/`
   (`Skyrim Special Edition GOG` on GOG). On 1.6.1170, earlier versions wrote
