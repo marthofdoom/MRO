@@ -1,0 +1,13 @@
+v1.1.0 — four game versions, one download
+
+New since 1.0.0:
+- Supports Skyrim SE 1.5.97, 1.6.1170, 1.6.1179 (GOG) and 1.7.104 (Steam) with a single MRO.dll. Support for versions other than 1.6.1170 was checked against the game files, not in a running game. Reports are welcome; include MRO.log.
+- Crafting and speech mastery trains from the skill XP your load order already grants (from 1.0.1). With MEO installed, enchanting mastery trains from soul feeding, gem discovery and destruction.
+- Safer hooks: each one installs only when the game version, Address Library and game code match what was verified. Otherwise it stays off and MRO.log says why.
+- Other 1.6.x versions (1.6.640, for example) are not supported: the native features, including weapon and armor mastery XP, stay off there.
+- The MCM and Active Effects page no longer show an absorb percentage when the absorb hook is off.
+- MRO.log is now in Documents/My Games/Skyrim Special Edition/SKSE/ (Skyrim Special Edition GOG on GOG). An old copy in My Games/Skyrim.INI/SKSE/ can be deleted.
+
+Requirements: Address Library on every version, 1.7.104 included. Custom Skills Framework, powerofthree's Papyrus Extender and SkyUI must each be a build that works on your game version. For 1.7.104, check the Papyrus Extender page first: reports conflict.
+
+Upgrade: overwrite and play (full game restart required).
