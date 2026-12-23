@@ -139,8 +139,7 @@ setups are the roadmap's broadening work. The bundled `MRO.dll` is part of
 the mod itself and required.
 
 `MRO.dll` supports Skyrim SE 1.5.97, 1.6.1170, 1.6.1179 (GOG) and 1.7.104.
-Support for the versions other than 1.6.1170 was checked against the game
-executables, not in a running game. On any other version its hooks stay off
+On any other version its hooks stay off
 (no physical DR past the cap, absorb, or weapon and armor mastery XP) or the
 game stops at startup with a message. The required mods must each be a
 build that works on your game version.

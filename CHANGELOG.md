@@ -11,8 +11,7 @@ deleted or overwritten.
 - **One MRO.dll for four game versions:** Skyrim SE 1.5.97, 1.6.1170,
   1.6.1179 (GOG) and 1.7.104 (Steam). Each native hook (physical DR with
   weapon/armor XP, elemental absorb, skill capture) now has its own verified
-  address on each of them. 1.5.97, GOG and 1.7.104 support was checked against
-  the game executables, not in a running game.
+  address on each of them.
 - `MRO.log` states the MRO version, the game version and how many hook
   addresses were verified.
 
