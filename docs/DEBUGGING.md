@@ -86,10 +86,11 @@ costing two release cycles):
   dumps when hunting for relocated code.
 - **"MRO.log is missing" but the DLL loaded fine**: check skse64.log —
   `plugin MRO.dll ... loaded correctly` means SetupLog ran, so the log
-  exists *somewhere*. On this LoreRim setup SKSE::log::log_directory()
-  resolved to `Documents/My Games/`**`Skyrim.INI`**`/SKSE/MRO.log` (an
-  sMyGamesDirectory quirk — other plugins still used "Skyrim Special
-  Edition"). `find <prefix> -iname MRO.log` finds it. The prefix for a
+  exists *somewhere*. Since v1.1.0 (CommonLib fork) it is in `Documents/My
+  Games/Skyrim Special Edition/SKSE/MRO.log` (`Skyrim Special Edition GOG`
+  on GOG). Up to v1.0.1 on 1.6.1170 it was in `My Games/`**`Skyrim.INI`**
+  `/SKSE/MRO.log`; that stale copy stays behind and still says "v0.10.0",
+  so check the version line before believing a log. `find <prefix> -iname MRO.log` finds it. The prefix for a
   non-Steam shortcut lives under `~/.local/share/Steam/steamapps/
   compatdata/<id>/pfx`, not the modlist folder. For a throwaway diagnostic
   build you can force the log somewhere readable by writing a game-root-

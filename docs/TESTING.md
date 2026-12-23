@@ -16,14 +16,15 @@ deltas afterwards — they persist in the save.
 Native as of v0.8.0 (MRO.ini bAbsorbHook=1). First confirm the hook took —
 `Documents/My Games/Skyrim Special Edition/SKSE/MRO.log`:
 ```
-Absorb site @ ID 34526 + 0x20B: E8 ?? ?? ?? ??
-Absorb hook installed (site verified: E8 at ID 34526 + 0x20B)
-Absorb hook active: MRO_G_NativeAbsorb=1, Papyrus absorb standing down
+[selfcheck] ... 6/6 ...            (every hook address verified on this build)
+Absorb hook installed ...          (prints the site's RVA)
+data-loaded: MRO_G_NativeAbsorb=1
 ```
-Console banner reads "absorb hook: ACTIVE". If the site byte is not E8 the
-hook logs + skips and the Papyrus OnHit path stays in control (fallback).
-Re-verify the offset live after any game update:
-`tools/verify_hook_site_live.py 34526 0x20B E8`.
+Console banner reads "absorb hook: ACTIVE". If the game
+version or the site does not match native/VerifiedSites.h, the hook logs
+REFUSED and absorb is off (no Papyrus fallback since v0.10.0). After any
+change to the addresses, or for a new game version, run
+`tools/verify_sites.py`.
 ```
 player.getav FireResist
 player.modav FireResist 150        ; well past 100

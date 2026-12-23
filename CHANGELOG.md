@@ -5,6 +5,42 @@ Overhaul; renamed 2026-07-09). Every released version is
 archived permanently under `releases/vX.Y.Z/` — release folders are never
 deleted or overwritten.
 
+## v1.1.0 — 2026-12-22
+
+### Added
+- **One MRO.dll for four game versions:** Skyrim SE 1.5.97, 1.6.1170,
+  1.6.1179 (GOG) and 1.7.104 (Steam). Each native hook (physical DR with
+  weapon/armor XP, elemental absorb, skill capture) now has its own verified
+  address on each of them. 1.5.97, GOG and 1.7.104 support was checked against
+  the game executables, not in a running game.
+- `MRO.log` states the MRO version, the game version and how many hook
+  addresses were verified.
+
+### Changed
+- Built against a maintained CommonLib fork, the same one MEO, MAO and MFO
+  use. No gameplay change is intended on 1.6.1170.
+- A hook installs only when the game version, the Address Library and the
+  surrounding game code all match what was verified. Otherwise that hook
+  stays off and `MRO.log` says why.
+- **Other 1.6.x versions (1.6.640, for example) are no longer attempted.**
+  v1.0.1 only logged a warning there and tried its 1.6.1170 addresses. Now
+  the native features stay off, and that includes weapon and armor mastery
+  XP. If you play on one of those versions, stay on v1.0.1.
+- **MRO.log has moved** to `Documents/My Games/Skyrim Special Edition/SKSE/`
+  (`Skyrim Special Edition GOG` on GOG). On 1.6.1170, earlier versions wrote
+  it to `My Games/Skyrim.INI/SKSE/`; that old copy can be deleted.
+
+### Fixed
+- The MCM and the Active Effects page no longer show an absorb percentage
+  when the absorb hook is off.
+
+### Requirements
+- Address Library is needed on every version, 1.7.104 included: SKSE checks
+  for it before loading the plugin.
+- Custom Skills Framework, powerofthree's Papyrus Extender and SkyUI must
+  each be a build that works on your game version. Reports about Papyrus
+  Extender on 1.7.104 conflict, so check its page first.
+
 ## v1.0.1 — 2026-07-19
 
 ### Added

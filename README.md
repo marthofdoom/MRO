@@ -3,8 +3,8 @@
 *Formerly "marth Requiem Overhaul" — renamed as the mod broadens beyond
 Requiem-based lists. File names, FormIDs, and saves are unchanged.*
 
-A load-order mod that rebalances late-game power scaling (Skyrim SE 1.6.1170,
-currently built for **Requiem**-based lists and developed against LoreRim).
+A load-order mod that rebalances late-game power scaling (Skyrim SE 1.5.97,
+1.6.1170, 1.6.1179 GOG and 1.7.104; currently built for **Requiem**-based lists and developed against LoreRim).
 Early and mid game are untouched — every feature gates on endgame investment,
 so the player and their followers can keep ascending while enemies keep their
 lethality. Where progression normally flatlines is where it surges back.
@@ -137,6 +137,13 @@ Framework, and powerofthree's Papyrus Extender. Currently balanced for and
 tested against **Requiem**-based lists (LoreRim, Skyrim SE 1.6.1170); other
 setups are the roadmap's broadening work. The bundled `MRO.dll` is part of
 the mod itself and required.
+
+`MRO.dll` supports Skyrim SE 1.5.97, 1.6.1170, 1.6.1179 (GOG) and 1.7.104.
+Support for the versions other than 1.6.1170 was checked against the game
+executables, not in a running game. On any other version its hooks stay off
+(no physical DR past the cap, absorb, or weapon and armor mastery XP) or the
+game stops at startup with a message. The required mods must each be a
+build that works on your game version.
 
 MRO contains only original work — a Python-generated plugin and an SKSE DLL.
 It redistributes no assets from Requiem or any other mod; those remain
